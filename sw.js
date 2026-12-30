@@ -1,5 +1,5 @@
 // Lumen Play - service worker: guarda o app e toca os vídeos do Drive em pedaços.
-const C = 'lp-app-v2';
+const C = 'lp-app-v3';
 const APP = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const PED = 4 * 1024 * 1024;
 let CFG = null;
