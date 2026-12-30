@@ -104,7 +104,7 @@ main{padding-bottom:60px}
 .barra i{display:block;height:100%;background:var(--gold)}
 .log{font:12.5px/1.5 ui-monospace,Consolas,monospace;color:var(--tx2);white-space:pre-wrap;max-height:220px;overflow:auto;background:var(--bg);border-radius:8px;padding:10px}
 /* detalhe */
-#det{position:fixed;inset:0;z-index:40;overflow-y:auto;background:var(--bg)}
+#det{position:fixed;inset:0;z-index:40;overflow-y:auto;overflow-x:hidden;background:var(--bg)}
 #det .fundo{position:absolute;inset:0 0 auto 0;height:80vh;background-size:cover;background-position:center;filter:blur(34px) brightness(.4) saturate(1.2);transform:scale(1.15)}
 #det .fundo2{position:absolute;inset:0 0 auto 0;height:80vh;background:linear-gradient(0deg,var(--bg) 3%,#0c0d1200 60%)}
 #det .conteudo{position:relative;padding:90px 4vw 60px;display:grid;grid-template-columns:minmax(170px,300px) 1fr;gap:34px;align-items:start;max-width:1300px}
@@ -613,7 +613,7 @@ function telaAjustes() {
 }
 
 // ===================== explorar acervo =====================
-const EXP = { q: '', lista: null, carregando: false, erro: '', pag: 1, total: 0 };
+const EXP = { q: '', rot: '', lista: null, carregando: false, erro: '', pag: 1, total: 0 };
 const SUGEST = [['Jesus e a Bíblia', 'jesus OR christ OR bible OR nativity OR passion'], ['Santos', 'saint OR "st." OR francis OR bernadette OR fatima'], ['Chaplin', 'chaplin'], ['Buster Keaton', 'keaton'], ['Faroeste', 'western OR cowboy'], ['Animação', 'cartoon OR animated OR fleischer'], ['Mistério', 'mystery OR detective OR sherlock'], ['Brasileiros', 'language:(Portuguese OR por)'], ['Seriados', 'serial OR chapter']];
 function telaExplorar() {
   const card = x => '<div class="card" tabindex="0" data-ia="' + esc(x.id) + '"><div class="cap" style="background-image:url(&quot;https://archive.org/services/img/' + encodeURIComponent(x.id) + '&quot;)"></div><div class="tit">' + esc(x.titulo) + '</div><div class="sub">' + esc([x.ano, x.idioma].filter(Boolean).join(' · ')) + '</div></div>';
@@ -622,11 +622,11 @@ function telaExplorar() {
   else if (EXP.erro) corpo = '<p class="l">' + esc(EXP.erro) + '</p>';
   else if (EXP.lista) corpo = (EXP.lista.length ? '<p class="l">' + EXP.lista.length + ' títulos em domínio público' + (EXP.total > EXP.lista.length ? ' (os mais vistos primeiro)' : '') + '</p><div class="grade">' + EXP.lista.map(card).join('') + '</div>' + (EXP.total > EXP.pag * 36 ? '<div class="botoes" style="margin-top:20px"><button class="bt cinza" id="xMais">Ver mais</button></div>' : '') : '<p class="l">Nada encontrado. Tente outra palavra, em inglês costuma achar mais.</p>');
   return '<div class="pag"><h1>Explorar acervo</h1><p class="l">Filmes e séries em domínio público no Brasil (lançados até 1955), do Internet Archive. Escolha um título e ele entra na fila de download do seu Drive.</p>' +
-    '<div class="busca2"><input id="xQ" placeholder="Nome do filme, ator ou assunto (em inglês acha mais)" value="' + esc(EXP.q) + '"><button class="bt ouro" id="xIr">Buscar</button></div>' +
+    '<div class="busca2"><input id="xQ" placeholder="Nome do filme, ator ou assunto (em inglês acha mais)" value="' + esc(EXP.rot ? '' : EXP.q) + '"><button class="bt ouro" id="xIr">Buscar</button></div>' +
     '<div class="chips">' + SUGEST.map(([n, q]) => '<button data-q="' + esc(q) + '" class="' + (EXP.q === q ? 'on' : '') + '">' + esc(n) + '</button>').join('') + '</div>' + corpo + '</div>';
 }
-async function buscarAcervo(q, mais) {
-  EXP.q = q; EXP.erro = '';
+async function buscarAcervo(q, mais, rot) {
+  EXP.q = q; EXP.erro = ''; if (!mais) EXP.rot = rot || '';
   if (!mais) { EXP.pag = 1; EXP.lista = null; }
   EXP.carregando = !mais; render();
   try {
@@ -639,8 +639,8 @@ function ligarExplorar(root) {
   const q = $('#xQ', root); if (!q) return;
   const ir = () => { const v = q.value.trim(); if (v) buscarAcervo(v); };
   $('#xIr', root).onclick = ir; q.onkeydown = e => { if (e.key === 'Enter') ir(); };
-  root.querySelectorAll('.chips [data-q]').forEach(b => b.onclick = () => buscarAcervo(b.dataset.q));
-  const mais = $('#xMais', root); if (mais) mais.onclick = () => { EXP.pag++; buscarAcervo(EXP.q, true); };
+  root.querySelectorAll('.chips [data-q]').forEach(b => b.onclick = () => buscarAcervo(b.dataset.q, false, b.textContent));
+  const mais = $('#xMais', root); if (mais) mais.onclick = () => { EXP.pag++; buscarAcervo(EXP.q, true, EXP.rot); };
   root.querySelectorAll('.card[data-ia]').forEach(c => { c.onclick = () => abrirAcervo(c.dataset.ia); c.onkeydown = e => { if (e.key === 'Enter') abrirAcervo(c.dataset.ia); }; });
 }
 async function abrirAcervo(id) {

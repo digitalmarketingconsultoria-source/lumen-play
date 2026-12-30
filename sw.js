@@ -1,5 +1,5 @@
 // Lumen Play - service worker: guarda o app e toca os vídeos do Drive em pedaços.
-const C = 'lp-app-v3';
+const C = 'lp-app-v4';
 const APP = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const PED = 4 * 1024 * 1024;
 let CFG = null;
@@ -70,9 +70,10 @@ self.addEventListener('fetch', e => {
     const m = u.pathname.match(/\/v\/([\w-]+)\.mp4$/);
     if (m) { e.respondWith(servir(e.request, m[1]).catch(() => new Response('', { status: 503 }))); return; }
     if (e.request.method !== 'GET') return;
-    e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => {
-      const rede = fetch(e.request).then(x => { if (x.ok) caches.open(C).then(c => c.put(e.request, x.clone())); return x; }).catch(() => r);
-      return r || rede;
-    }));
+    // rede primeiro (sempre a versão nova), guarda cópia para usar sem internet
+    e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(x => {
+      if (x.ok) { const cp = x.clone(); caches.open(C).then(c => c.put(e.request, cp)); }
+      return x;
+    }).catch(() => caches.match(e.request, { ignoreSearch: true })));
   }
 });
